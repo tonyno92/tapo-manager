@@ -1,0 +1,51 @@
+# Ambienti virtuali Python
+.venv/
+venv/
+env/
+
+# Cache e build Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Directory/file generati quando la HOME del container coincide con il progetto
+.config/
+.local/
+.cache/
+.pki/
+.gnupg/
+.dbus/
+.bash_history
+.bash_logout
+.bashrc
+.profile
+.lesshst
+.python_history
+.sudo_as_admin_successful
+.wget-hsts
+.Xauthority
+.ICEauthority
+
+# File locali utente / segreti / launcher generati
+.env
+*.key
+vault.enc
+cameras.json
+tapo-manager.desktop
+
+# Script locali temporanei
+setup_py_files.sh
+update_ui_fix.sh
+bootstrap_repo.sh
+
+# IDE
+.vscode/
+.idea/
+*.swp
