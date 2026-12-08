@@ -1,105 +1,126 @@
 # Tapo Camera Manager (`pytapo` + `PySide6`)
 
-Applicativo desktop Linux con interfaccia grafica per **rilevare**, **autenticare** e **gestire** telecamere TP-Link Tapo sulla rete locale tramite [`pytapo`](https://github.com/JurajNyiri/pytapo).
-
-Progettato per funzionare in un **ambiente Python isolato (`venv`)**, con supporto pronto per **Distrobox (Ubuntu 24.04)** su host **Fedora 45** (Wayland / XWayland).
-
----
+Applicativo desktop Linux per rilevare, autenticare e gestire telecamere TP-Link Tapo in LAN tramite [`pytapo`](https://github.com/JurajNyiri/pytapo).
+Pensato per girare in un **ambiente Python isolato (`venv`)**, con supporto nativo per **Distrobox (Ubuntu 24.04)** su host **Fedora 45** (Wayland / XWayland).
 
 ## Funzionalità principali
 
-- **Rilevamento LAN asincrono:** scansione TCP (`443`, `2020`, `554`, `8800`), sonda multicast ONVIF WS-Discovery, verifica endpoint HTTPS Tapo e lookup MAC/Vendor da tabella ARP.
-- **Autenticazione verificata:** aggiunge la telecamera alla Dashboard solo dopo verifica reale con `pytapo.getBasicInfo()`.
-- **Archiviazione sicura:** salva i metadati in `~/.config/tapo-manager/cameras.json` senza password in chiaro; le credenziali vengono salvate nel **Secret Service** di sistema (`keyring`) con fallback automatico cifrato (`cryptography.fernet`).
-- **Dashboard operativa:** stato Online/Offline, info dispositivo leggibili (modello, firmware, MAC, SD, orario, update), controlli LED, Privacy Mode, Motion Detection, Allarme, Visione Notturna, PTZ/Preset e **Riavvio con conferma**.
-- **Diagnostica:** indicatori di caricamento ed esiti in un pannello log dedicato.
+- **Scansione LAN asincrona:** probe TCP (`443`, `2020`, `554`, `8800`), WS-Discovery ONVIF, verifica endpoint Tapo e lookup MAC/Vendor.
+- **Dashboard sicura:** salvataggio metadati in `cameras.json` (nessuna password in chiaro) e credenziali nel portachiavi di sistema (`keyring` con fallback cifrato `Fernet`).
+- **Controlli `pytapo`:** stato Online/Offline, info dispositivo leggibili, LED, Privacy Mode, Motion Detection, Allarme, Visione Notturna, PTZ/Preset e **Riavvio con conferma**.
 
 ---
 
-## Getting Started
-
-### 1. Clona il repository
+## 1. Setup per l'uso
 
 ```bash
-git clone https://github.com/<TUO_USERNAME>/tapo-manager.git
+git clone https://github.com/tonyno92/tapo-manager.git
 cd tapo-manager
 ```
 
-### 2. Crea l'ambiente (scegli uno dei due scenari)
-
-#### Scenario A — Con Distrobox Ubuntu 24.04 su Fedora 45 (Consigliato)
+### Con Distrobox Ubuntu 24.04 (Fedora 45 — consigliato)
 
 Esegui sull'host Fedora:
 
-- **Default (la HOME del container coincide con la cartella del progetto):**
-  ```bash
-  ./scripts/setup-container.sh
-  ```
-  In questo modo configurazioni e file di runtime del container restano confinati nella cartella del progetto (già ignorati da `.gitignore`).
-
-- **Con HOME del container personalizzata (`--home` / `-H`):**
-  ```bash
-  ./scripts/setup-container.sh --home ~/containers/tapo-home
-  ```
-  Lo script crea la HOME indicata per il container e monta automaticamente la cartella del progetto al suo interno.
-
-*(Aggiungi `--dev` se vuoi installare anche `ruff` e `pytest`, oppure `--recreate` per ricreare un container esistente.)*
-
-#### Scenario B — Direttamente sul tuo sistema Linux (senza Distrobox)
-
 ```bash
-# Ubuntu / Debian (installa dipendenze apt + .venv isolato)
-./scripts/install.sh
+# Default: la HOME del container coincide con la cartella del progetto
+./scripts/setup-container.sh
 
-# Altre distribuzioni (salta apt, usa solo .venv isolato)
-./scripts/install.sh --skip-apt
+# Oppure: specifica una HOME personalizzata per il container
+./scripts/setup-container.sh --home ~/containers/tapo-home
 ```
 
----
+Avvio dall'host:
 
-### 3. Avvia l'applicativo
+```bash
+distrobox enter tapo-ubuntu24 -- ./scripts/run.sh
+```
 
-- **Con Distrobox (da Fedora):**
-  ```bash
-  distrobox enter tapo-ubuntu24 -- ./scripts/run.sh
-  ```
-- **Dentro il container o su Linux nativo:**
-  ```bash
-  ./scripts/run.sh
-  ```
-- **Se riscontri problemi grafici sotto Wayland, forza XWayland:**
-  ```bash
-  ./scripts/run.sh --x11
-  ```
-
-### 4. (Opzionale) Aggiungi l'icona al menu applicazioni di Fedora 45
+*(Opzionale) Aggiungi l'icona al menu applicazioni e il comando `tapo-manager` in `~/.local/bin`:*
 
 ```bash
 distrobox enter tapo-ubuntu24 -- ./scripts/export-distrobox.sh
 ```
 
----
-
-## Sviluppo (in ambiente isolato)
-
-Per iniziare a modificare il codice con linter e test disponibili:
+### Su Linux nativo (senza Distrobox)
 
 ```bash
-# Setup completo con dipendenze dev (o aggiungi --dev a setup-container.sh)
+./scripts/install.sh             # Ubuntu / Debian (include pacchetti apt Qt6/Wayland)
+./scripts/install.sh --skip-apt  # Altre distro (es. Fedora, crea solo .venv)
+./scripts/run.sh
+```
+
+---
+
+## 2. Setup per lo sviluppo
+
+Installa il progetto in modalità *editable* (`-e`) con `ruff` e `pytest` dentro l'ambiente isolato `.venv`:
+
+```bash
+# Con Distrobox (da Fedora)
+./scripts/setup-container.sh --dev
+distrobox enter tapo-ubuntu24
+
+# Oppure direttamente nell'ambiente locale/container
 ./scripts/install.sh --dev --skip-apt
+```
 
-# Attiva l'ambiente virtuale isolato
+Attiva il `.venv` e usa gli strumenti di controllo:
+
+```bash
 source .venv/bin/activate
-
-# Controlli rapidi
 ruff check src
 python -m py_compile src/tapo_manager/*.py
+pytest
 tapo-manager
 ```
 
 ---
 
-## Note sull'autenticazione `pytapo`
+## 3. Pulizia e disinstallazione
 
-- **Firmware tradizionali:** usa le credenziali del **Camera Account** configurato nell'app Tapo (*Impostazioni dispositivo -> Impostazioni avanzate -> Account telecamera*).
-- **Firmware recenti (SPAKE2+ / TPAP):** alcuni firmware richiedono `admin` come username e la **password dell'account Cloud TP-Link** (compilando eventualmente anche *Cloud Password*).
+Rimuovi solo l'app dal menu e il comando CLI `tapo-manager` dall'host:
+
+```bash
+distrobox enter tapo-ubuntu24 -- ./scripts/export-distrobox.sh --delete
+```
+
+Disinstallazione completa (app esportate, container Distrobox, `.venv` e cache Python):
+
+```bash
+# Mantiene configurazioni e credenziali salvate
+./scripts/uninstall.sh
+
+# Elimina tutto, incluse config, credenziali (keyring/vault) e file HOME del container
+./scripts/uninstall.sh --purge-data
+```
+
+Se hai usato `--name` o `--home` personalizzati:
+
+```bash
+./scripts/uninstall.sh --name mio-container --home ~/containers/tapo-home --purge-data
+```
+
+---
+
+## 4. Parametri principali degli script
+
+| Script | Parametro | Effetto |
+| :--- | :--- | :--- |
+| `setup-container.sh` | `-H, --home <dir>` | Imposta la HOME del container (default: cartella del progetto) |
+| `setup-container.sh` | `-n, --name <nome>` | Nome del container Distrobox (default: `tapo-ubuntu24`) |
+| `setup-container.sh` | `--dev` | Installa anche gli strumenti dev (`ruff`, `pytest`) |
+| `setup-container.sh` | `--recreate` | Elimina e ricrea il container se già esistente |
+| `install.sh` | `--dev` | Installazione *editable* con dipendenze dev |
+| `install.sh` | `--skip-apt` | Salta `apt-get` su distro non Debian/Ubuntu |
+| `run.sh` | `--x11` | Forza XWayland (`QT_QPA_PLATFORM=xcb`) in caso di problemi Wayland |
+| `export-distrobox.sh` | `-d, --delete` | Rimuove launcher `.desktop` e comando CLI dall'host |
+| `uninstall.sh` | `--purge-data` | Cancella anche `cameras.json`, credenziali e file HOME del container |
+| `uninstall.sh` | `-y, --yes` | Esegue la disinstallazione senza chiedere conferma |
+
+---
+
+## Note su `pytapo`
+
+- **Firmware tradizionali:** usa le credenziali del **Camera Account** (app Tapo → *Impostazioni avanzate → Account telecamera*).
+- **Firmware recenti (SPAKE2+ / TPAP):** usa `admin` come username e la **password dell'account Cloud TP-Link** (compilando eventualmente *Cloud Password*).
